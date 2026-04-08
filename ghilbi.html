@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ghibli Quote Wall</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body {
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem 5rem;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.8s ease;
+}
+
+/* ── BACKGROUNDS per character ── */
+body.bg-totoro   { background: linear-gradient(160deg,#d4ecd4,#f0ede0,#c8dfc8); }
+body.bg-noface   { background: linear-gradient(160deg,#c8cfe8,#e8e0f0,#b0b8d8); }
+body.bg-jiji     { background: linear-gradient(160deg,#f0d8c0,#fceee0,#e8c8a0); }
+body.bg-soot     { background: linear-gradient(160deg,#d0c8e0,#e8e0f0,#b8b0cc); }
+body.bg-calcifer { background: linear-gradient(160deg,#f8ddb0,#fcefd0,#f0c880); }
+body.bg-kodama   { background: linear-gradient(160deg,#d0e8d8,#eef8f0,#b8d8c0); }
+
+/* ── GROUND ── */
+.ground {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 70px;
+  transition: background 0.8s;
+  z-index: 0;
+}
+.ground::before {
+  content:'';
+  position:absolute;
+  top:-22px; left:0; right:0;
+  height:44px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transition: background 0.8s;
+}
+body.bg-totoro   .ground            { background:#6aaa6a; }
+body.bg-totoro   .ground::before    { background:#7ec47e; }
+body.bg-noface   .ground            { background:#7878a8; }
+body.bg-noface   .ground::before    { background:#9090c0; }
+body.bg-jiji     .ground            { background:#c09060; }
+body.bg-jiji     .ground::before    { background:#d0a878; }
+body.bg-soot     .ground            { background:#6858a0; }
+body.bg-soot     .ground::before    { background:#8070b8; }
+body.bg-calcifer .ground            { background:#c07020; }
+body.bg-calcifer .ground::before    { background:#d88830; }
+body.bg-kodama   .ground            { background:#58a070; }
+body.bg-kodama   .ground::before    { background:#70b888; }
+
+/* ── DOTS ── */
+.dot { position:fixed; border-radius:50%; opacity:0.25; pointer-events:none; }
+
+/* ── TITLE ── */
+.site-title {
+  font-family:'Playfair Display',serif;
+  font-size: clamp(1.2rem,4vw,1.8rem);
+  font-style: italic;
+  color: #3a3020;
+  margin-bottom: 1.4rem;
+  opacity: 0.7;
+  letter-spacing: 0.04em;
+  z-index:10; position:relative;
+}
+
+/* ── BUBBLE ── */
+.bubble {
+  background: rgba(255,253,248,0.96);
+  border: 2.5px solid var(--bubble-border, #b5c98a);
+  border-radius: 22px;
+  padding: 1.5rem 2rem 1.2rem;
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 9;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.10);
+  opacity: 0;
+  transform: scale(0.75) translateY(16px);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(.18,.89,.32,1.28), border-color 0.6s;
+  margin-bottom: 18px;
+}
+.bubble.visible { opacity:1; transform:scale(1) translateY(0); }
+.bubble::after {
+  content:'';
+  position:absolute;
+  bottom:-20px; left:50%;
+  transform:translateX(-50%);
+  border:11px solid transparent;
+  border-top-color: var(--bubble-border, #b5c98a);
+  transition: border-top-color 0.6s;
+}
+.bubble::before {
+  content:'';
+  position:absolute;
+  bottom:-14px; left:50%;
+  transform:translateX(-50%);
+  border:9px solid transparent;
+  border-top-color: rgba(255,253,248,0.96);
+  z-index:1;
+}
+
+.bubble-quote {
+  font-family:'Playfair Display',serif;
+  font-style:italic;
+  font-size:clamp(1rem,2.8vw,1.18rem);
+  color:#2a2218;
+  line-height:1.72;
+  margin-bottom:0.9rem;
+}
+.bubble-char {
+  font-weight:800;
+  font-size:0.82rem;
+  letter-spacing:0.06em;
+  transition: color 0.6s;
+}
+.bubble-movie {
+  font-weight:400;
+  font-size:0.75rem;
+  color:#8a9a80;
+  margin-left:4px;
+}
+.bubble-tag {
+  display:inline-block;
+  margin-top:0.55rem;
+  padding:0.18rem 0.75rem;
+  border-radius:999px;
+  font-size:0.68rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  font-weight:800;
+  transition: background 0.6s, color 0.6s;
+}
+
+/* ── CHARACTER STAGE ── */
+.char-wrap {
+  position:relative; z-index:10;
+  cursor:pointer;
+  margin-bottom:-4px;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.char-inner {
+  animation: bounceIn 1s cubic-bezier(.36,.07,.19,.97) both;
+  transform-origin: bottom center;
+}
+@keyframes bounceIn {
+  0%   { transform:translateY(260px) scaleY(0.5); opacity:0; }
+  40%  { transform:translateY(-28px) scaleY(1.12); opacity:1; }
+  58%  { transform:translateY(10px) scaleY(0.93); }
+  72%  { transform:translateY(-12px) scaleY(1.06); }
+  84%  { transform:translateY(4px) scaleY(0.97); }
+  93%  { transform:translateY(-5px) scaleY(1.02); }
+  100% { transform:translateY(0) scaleY(1); }
+}
+.char-inner.idle { animation: bounceIn 1s cubic-bezier(.36,.07,.19,.97) both, idleFloat 2.6s ease-in-out 1.1s infinite; }
+@keyframes idleFloat {
+  0%,100%{ transform:translateY(0); }
+  50%     { transform:translateY(-9px); }
+}
+.char-inner.squish { animation: squishPop 0.5s ease both !important; }
+@keyframes squishPop {
+  0%  { transform:scaleX(1) scaleY(1); }
+  22% { transform:scaleX(1.28) scaleY(0.65); }
+  52% { transform:scaleX(0.88) scaleY(1.18); }
+  78% { transform:scaleX(1.06) scaleY(0.94); }
+  100%{ transform:scaleX(1) scaleY(1); }
+}
+
+/* ── BUTTONS ── */
+.btn-row {
+  margin-top:1.5rem;
+  display:flex; gap:0.8rem; align-items:center;
+  z-index:10; position:relative;
+}
+.btn-next {
+  border:none;
+  padding:0.65rem 1.8rem;
+  border-radius:999px;
+  font-family:'Nunito',sans-serif;
+  font-size:0.9rem; font-weight:800;
+  cursor:pointer;
+  transition: background 0.5s, color 0.3s, transform 0.15s;
+  box-shadow:0 4px 14px rgba(0,0,0,0.13);
+}
+.btn-next:hover { transform:translateY(-2px); filter:brightness(1.08); }
+.btn-next:active { transform:scale(0.96); }
+
+.char-label {
+  font-size:0.72rem;
+  font-weight:800;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  opacity:0.5;
+  transition: color 0.6s;
+}
+
+/* ── SOOT particles ── */
+.soot-p {
+  position:fixed; border-radius:50%;
+  background:#2a2030;
+  pointer-events:none; opacity:0;
+}
+@keyframes sootFly {
+  0%  { transform:scale(0) translate(0,0); opacity:0.85; }
+  80% { opacity:0.5; }
+  100%{ transform:scale(1) translate(var(--tx),var(--ty)); opacity:0; }
+}
+
+/* ── COUNTER dots ── */
+.dots-row {
+  display:flex; gap:7px; margin-top:1rem;
+  z-index:10; position:relative;
+}
+.dot-pip {
+  width:8px; height:8px; border-radius:50%;
+  background: rgba(0,0,0,0.15);
+  transition: background 0.4s, transform 0.3s;
+}
+.dot-pip.active { transform:scale(1.4); }
+</style>
+</head>
+<body class="bg-totoro">
+
+<div class="dot" style="width:10px;height:10px;top:10%;left:7%;background:#a0c8a0;"></div>
+<div class="dot" style="width:6px;height:6px;top:22%;left:20%;background:#c8c0d8;"></div>
+<div class="dot" style="width:8px;height:8px;top:8%;right:12%;background:#d0c0a0;"></div>
+<div class="dot" style="width:5px;height:5px;top:35%;right:8%;background:#a0b8c8;"></div>
+<div class="dot" style="width:11px;height:11px;top:18%;left:45%;background:#c8d8b0;"></div>
+<div class="dot" style="width:7px;height:7px;top:60%;left:6%;background:#b8a8d0;"></div>
+
+<p class="site-title">✦ Ghibli Quote Wall ✦</p>
+
+<!-- Bubble -->
+<div class="bubble" id="bubble">
+  <p class="bubble-quote" id="bQuote"></p>
+  <div>
+    <span class="bubble-char" id="bChar"></span>
+    <span class="bubble-movie" id="bMovie"></span>
+  </div>
+  <div><span class="bubble-tag" id="bTag"></span></div>
+</div>
+
+<!-- Character stage -->
+<div class="char-wrap" id="charWrap" onclick="next()">
+  <div class="char-inner" id="charInner">
+    <!-- SVG injected by JS -->
+  </div>
+</div>
+
+<p class="char-label" id="charLabel">Click me!</p>
+
+<div class="btn-row">
+  <button class="btn-next" id="btnNext" onclick="next()">🍃 Next</button>
+</div>
+
+<div class="dots-row" id="dotsRow"></div>
+
+<div class="ground"></div>
+
+<script>
+/* ═══════════════════════════════
+   SVG CHARACTERS
+═══════════════════════════════ */
+
+const SVG_TOTORO = `
+<svg width="140" height="160" viewBox="0 0 140 160" fill="none">
+  <!-- ears -->
+  <ellipse cx="32" cy="30" rx="14" ry="24" fill="#5a7a5a" transform="rotate(-20 32 30)"/>
+  <ellipse cx="108" cy="30" rx="14" ry="24" fill="#5a7a5a" transform="rotate(20 108 30)"/>
+  <ellipse cx="32" cy="30" rx="8" ry="14" fill="#8aaa8a" transform="rotate(-20 32 30)"/>
+  <ellipse cx="108" cy="30" rx="8" ry="14" fill="#8aaa8a" transform="rotate(20 108 30)"/>
+  <!-- body -->
+  <ellipse cx="70" cy="105" rx="54" ry="57" fill="#6a8a6a"/>
+  <!-- belly -->
+  <ellipse cx="70" cy="114" rx="34" ry="40" fill="#ccddb0"/>
+  <!-- belly marks -->
+  <path d="M56 105 Q63 98 70 105 Q77 112 84 105" stroke="#a0b880" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M59 118 Q65 111 70 118 Q75 125 81 118" stroke="#a0b880" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="63" cy="128" r="3.5" fill="#a0b880" opacity="0.6"/>
+  <circle cx="70" cy="133" r="3.5" fill="#a0b880" opacity="0.6"/>
+  <circle cx="77" cy="128" r="3.5" fill="#a0b880" opacity="0.6"/>
+  <!-- eyes -->
+  <ellipse cx="52" cy="83" rx="12" ry="14" fill="white"/>
+  <ellipse cx="88" cy="83" rx="12" ry="14" fill="white"/>
+  <ellipse cx="54" cy="84" rx="8" ry="9" fill="#111"/>
+  <ellipse cx="90" cy="84" rx="8" ry="9" fill="#111"/>
+  <circle cx="57" cy="81" r="3" fill="white"/>
+  <circle cx="93" cy="81" r="3" fill="white"/>
+  <!-- nose -->
+  <ellipse cx="70" cy="96" rx="5.5" ry="3.5" fill="#4a3a3a"/>
+  <!-- mouth -->
+  <path d="M59 103 Q70 112 81 103" stroke="#4a3a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <line x1="18" y1="95" x2="51" y2="98" stroke="#a0a070" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="20" y1="102" x2="51" y2="101" stroke="#a0a070" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="89" y1="98" x2="122" y2="95" stroke="#a0a070" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="89" y1="101" x2="120" y2="102" stroke="#a0a070" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- arms -->
+  <ellipse cx="20" cy="118" rx="13" ry="8" fill="#6a8a6a" transform="rotate(-30 20 118)"/>
+  <ellipse cx="120" cy="118" rx="13" ry="8" fill="#6a8a6a" transform="rotate(30 120 118)"/>
+  <!-- feet -->
+  <ellipse cx="46" cy="156" rx="20" ry="8" fill="#5a7a5a"/>
+  <ellipse cx="94" cy="156" rx="20" ry="8" fill="#5a7a5a"/>
+  <circle cx="32" cy="155" r="5" fill="#486848"/><circle cx="43" cy="151" r="5" fill="#486848"/><circle cx="55" cy="151" r="5" fill="#486848"/>
+  <circle cx="80" cy="151" r="5" fill="#486848"/><circle cx="92" cy="151" r="5" fill="#486848"/><circle cx="103" cy="155" r="5" fill="#486848"/>
+</svg>`;
+
+const SVG_NOFACE = `
+<svg width="110" height="180" viewBox="0 0 110 180" fill="none">
+  <!-- robe body -->
+  <ellipse cx="55" cy="130" rx="44" ry="52" fill="#1a1428"/>
+  <path d="M11 105 Q12 170 55 175 Q98 170 99 105" fill="#1a1428"/>
+  <!-- head -->
+  <ellipse cx="55" cy="62" rx="40" ry="46" fill="#1a1428"/>
+  <!-- inner glow -->
+  <ellipse cx="55" cy="62" rx="34" ry="40" fill="#2a2040" opacity="0.5"/>
+  <!-- white mask -->
+  <ellipse cx="55" cy="60" rx="28" ry="32" fill="white" opacity="0.95"/>
+  <!-- mask detail lines -->
+  <path d="M35 52 Q55 48 75 52" stroke="#d0c8c0" stroke-width="1" fill="none"/>
+  <!-- tiny dot eyes -->
+  <circle cx="45" cy="56" r="3.5" fill="#1a1428"/>
+  <circle cx="65" cy="56" r="3.5" fill="#1a1428"/>
+  <!-- mouth curve -->
+  <path d="M43 70 Q55 78 67 70" stroke="#1a1428" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- robe collar -->
+  <path d="M20 105 Q55 92 90 105" stroke="#2a2040" stroke-width="3" fill="none"/>
+  <!-- arms -->
+  <ellipse cx="8" cy="128" rx="10" ry="22" fill="#1a1428" transform="rotate(10 8 128)"/>
+  <ellipse cx="102" cy="128" rx="10" ry="22" fill="#1a1428" transform="rotate(-10 102 128)"/>
+  <!-- hands -->
+  <ellipse cx="6" cy="148" rx="9" ry="7" fill="#c8c0b8"/>
+  <ellipse cx="104" cy="148" rx="9" ry="7" fill="#c8c0b8"/>
+  <!-- gold token detail -->
+  <circle cx="55" cy="115" r="6" fill="#d4a840" opacity="0.7"/>
+  <circle cx="55" cy="115" r="3.5" fill="#e8c050" opacity="0.9"/>
+</svg>`;
+
+const SVG_JIJI = `
+<svg width="110" height="170" viewBox="0 0 110 170" fill="none">
+  <!-- tail -->
+  <path d="M70 155 Q110 130 100 90 Q95 70 85 80" stroke="#111820" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <!-- body -->
+  <ellipse cx="50" cy="120" rx="36" ry="44" fill="#111820"/>
+  <!-- white chest -->
+  <ellipse cx="50" cy="128" rx="18" ry="22" fill="#f0ece4"/>
+  <!-- head -->
+  <ellipse cx="50" cy="68" rx="34" ry="36" fill="#111820"/>
+  <!-- ears -->
+  <polygon points="24,42 18,14 40,34" fill="#111820"/>
+  <polygon points="26,40 22,20 38,34" fill="#c87880"/>
+  <polygon points="76,42 92,14 70,34" fill="#111820"/>
+  <polygon points="74,40 88,20 72,34" fill="#c87880"/>
+  <!-- eyes big -->
+  <ellipse cx="38" cy="66" rx="11" ry="13" fill="#e8f8e0"/>
+  <ellipse cx="62" cy="66" rx="11" ry="13" fill="#e8f8e0"/>
+  <ellipse cx="38" cy="67" rx="7" ry="9" fill="#111"/>
+  <ellipse cx="62" cy="67" rx="7" ry="9" fill="#111"/>
+  <circle cx="41" cy="64" r="2.5" fill="white"/>
+  <circle cx="65" cy="64" r="2.5" fill="white"/>
+  <!-- nose -->
+  <ellipse cx="50" cy="78" rx="4" ry="2.5" fill="#c87880"/>
+  <!-- mouth -->
+  <path d="M43 82 Q50 88 57 82" stroke="#c87880" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <line x1="10" y1="76" x2="38" y2="79" stroke="#606060" stroke-width="1" stroke-linecap="round"/>
+  <line x1="12" y1="82" x2="38" y2="82" stroke="#606060" stroke-width="1" stroke-linecap="round"/>
+  <line x1="62" y1="79" x2="90" y2="76" stroke="#606060" stroke-width="1" stroke-linecap="round"/>
+  <line x1="62" y1="82" x2="88" y2="82" stroke="#606060" stroke-width="1" stroke-linecap="round"/>
+  <!-- paws -->
+  <ellipse cx="34" cy="160" rx="14" ry="8" fill="#111820"/>
+  <ellipse cx="64" cy="162" rx="14" ry="8" fill="#111820"/>
+  <circle cx="26" cy="159" r="4" fill="#0a1018"/>
+  <circle cx="35" cy="156" r="4" fill="#0a1018"/>
+  <circle cx="44" cy="158" r="4" fill="#0a1018"/>
+  <circle cx="56" cy="158" r="4" fill="#0a1018"/>
+  <circle cx="65" cy="156" r="4" fill="#0a1018"/>
+  <circle cx="73" cy="160" r="4" fill="#0a1018"/>
+</svg>`;
+
+const SVG_SOOT = `
+<svg width="100" height="120" viewBox="0 0 100 120" fill="none">
+  <!-- shadow -->
+  <ellipse cx="50" cy="115" rx="30" ry="6" fill="#0a0818" opacity="0.2"/>
+  <!-- main body — fluffy blob -->
+  <circle cx="50" cy="60" r="42" fill="#111020"/>
+  <!-- fuzzy edge bumps -->
+  <circle cx="16" cy="50" r="8" fill="#111020"/>
+  <circle cx="20" cy="30" r="7" fill="#111020"/>
+  <circle cx="36" cy="18" r="8" fill="#111020"/>
+  <circle cx="57" cy="15" r="9" fill="#111020"/>
+  <circle cx="75" cy="25" r="7" fill="#111020"/>
+  <circle cx="85" cy="44" r="8" fill="#111020"/>
+  <circle cx="82" cy="66" r="7" fill="#111020"/>
+  <circle cx="70" cy="82" r="8" fill="#111020"/>
+  <circle cx="30" cy="80" r="7" fill="#111020"/>
+  <circle cx="14" cy="68" r="7" fill="#111020"/>
+  <!-- eyes — white large -->
+  <circle cx="36" cy="56" r="12" fill="white"/>
+  <circle cx="64" cy="56" r="12" fill="white"/>
+  <!-- pupils -->
+  <circle cx="38" cy="57" r="7" fill="#111"/>
+  <circle cx="66" cy="57" r="7" fill="#111"/>
+  <!-- eye shine -->
+  <circle cx="41" cy="53" r="3" fill="white"/>
+  <circle cx="69" cy="53" r="3" fill="white"/>
+  <!-- tiny star candy -->
+  <circle cx="50" cy="38" r="3" fill="#f0c840" opacity="0.9"/>
+  <circle cx="44" cy="42" r="2" fill="#f0c840" opacity="0.6"/>
+  <circle cx="56" cy="42" r="2" fill="#f0c840" opacity="0.6"/>
+  <!-- little leg nubs -->
+  <ellipse cx="28" cy="96" rx="8" ry="5" fill="#0d0d1a"/>
+  <ellipse cx="42" cy="100" rx="8" ry="5" fill="#0d0d1a"/>
+  <ellipse cx="57" cy="100" rx="8" ry="5" fill="#0d0d1a"/>
+  <ellipse cx="72" cy="96" rx="8" ry="5" fill="#0d0d1a"/>
+</svg>`;
+
+const SVG_CALCIFER = `
+<svg width="120" height="150" viewBox="0 0 120 150" fill="none">
+  <!-- log base -->
+  <rect x="18" y="128" width="84" height="18" rx="9" fill="#5a3018"/>
+  <rect x="28" y="124" width="64" height="16" rx="8" fill="#7a4828"/>
+  <!-- outer flame blue -->
+  <ellipse cx="60" cy="88" rx="46" ry="52" fill="#2850c8"/>
+  <!-- mid flame purple -->
+  <ellipse cx="60" cy="92" rx="38" ry="46" fill="#5830d8"/>
+  <!-- inner flame orange -->
+  <ellipse cx="60" cy="98" rx="30" ry="38" fill="#e85010"/>
+  <!-- core yellow -->
+  <ellipse cx="60" cy="106" rx="20" ry="26" fill="#f8c020"/>
+  <!-- flame tips -->
+  <path d="M38 60 Q42 30 50 18 Q52 38 46 55Z" fill="#4060e0"/>
+  <path d="M82 58 Q80 28 72 16 Q68 36 74 54Z" fill="#4060e0"/>
+  <path d="M50 50 Q54 22 60 10 Q66 22 70 50Z" fill="#3050d0"/>
+  <!-- face -->
+  <!-- eyebrows angry -->
+  <path d="M40 80 Q48 74 55 78" stroke="#1a1028" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M80 80 Q72 74 65 78" stroke="#1a1028" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <ellipse cx="48" cy="86" rx="9" ry="10" fill="#1a1028"/>
+  <ellipse cx="72" cy="86" rx="9" ry="10" fill="#1a1028"/>
+  <ellipse cx="48" cy="86" rx="5" ry="6" fill="#f8c020"/>
+  <ellipse cx="72" cy="86" rx="5" ry="6" fill="#f8c020"/>
+  <circle cx="50" cy="84" r="2" fill="#1a1028"/>
+  <circle cx="74" cy="84" r="2" fill="#1a1028"/>
+  <!-- nose -->
+  <path d="M55 96 Q60 100 65 96" stroke="#1a1028" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- mouth wide grin -->
+  <path d="M42 106 Q60 120 78 106" stroke="#1a1028" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M46 108 Q60 118 74 108" fill="#e03010" opacity="0.6"/>
+  <!-- teeth -->
+  <rect x="52" y="108" width="6" height="5" rx="1" fill="white"/>
+  <rect x="62" y="108" width="6" height="5" rx="1" fill="white"/>
+  <!-- flame glow rim -->
+  <ellipse cx="60" cy="90" rx="46" ry="52" fill="none" stroke="#f8a010" stroke-width="1.5" opacity="0.4"/>
+</svg>`;
+
+const SVG_KODAMA = `
+<svg width="100" height="170" viewBox="0 0 100 170" fill="none">
+  <!-- body ghostly -->
+  <ellipse cx="50" cy="120" rx="28" ry="38" fill="white" opacity="0.92"/>
+  <!-- arms -->
+  <ellipse cx="18" cy="108" rx="12" ry="7" fill="white" opacity="0.85" transform="rotate(-20 18 108)"/>
+  <ellipse cx="82" cy="108" rx="12" ry="7" fill="white" opacity="0.85" transform="rotate(20 82 108)"/>
+  <!-- head big round -->
+  <circle cx="50" cy="58" r="44" fill="white" opacity="0.95"/>
+  <!-- head rattle marks -->
+  <circle cx="50" cy="58" r="40" fill="none" stroke="#c8e0d0" stroke-width="1" stroke-dasharray="3 4"/>
+  <!-- eyes hollow -->
+  <ellipse cx="36" cy="54" rx="8" ry="10" fill="#c8e0d0"/>
+  <ellipse cx="64" cy="54" rx="8" ry="10" fill="#c8e0d0"/>
+  <ellipse cx="36" cy="55" rx="5" ry="6" fill="#98c0b0"/>
+  <ellipse cx="64" cy="55" rx="5" ry="6" fill="#98c0b0"/>
+  <!-- mouth tiny O -->
+  <ellipse cx="50" cy="70" rx="5" ry="6" fill="#a8c8b8"/>
+  <!-- head bobble line -->
+  <path d="M50 14 Q54 4 50 0 Q46 4 50 14" fill="#d8ede0"/>
+  <circle cx="50" cy="0" r="4" fill="#d8ede0"/>
+  <!-- leaf on head -->
+  <path d="M50 10 Q62 2 68 10 Q60 20 50 10Z" fill="#6ab87a" opacity="0.8"/>
+  <line x1="50" y1="10" x2="62" y2="8" stroke="#4a9858" stroke-width="0.8"/>
+  <!-- feet -->
+  <ellipse cx="36" cy="155" rx="14" ry="8" fill="white" opacity="0.85"/>
+  <ellipse cx="64" cy="155" rx="14" ry="8" fill="white" opacity="0.85"/>
+  <!-- sparkles -->
+  <circle cx="20" cy="70" r="2" fill="#c8e8d8" opacity="0.8"/>
+  <circle cx="80" cy="80" r="2" fill="#c8e8d8" opacity="0.8"/>
+  <circle cx="15" cy="95" r="1.5" fill="#d8f0e4" opacity="0.7"/>
+  <circle cx="85" cy="60" r="1.5" fill="#d8f0e4" opacity="0.7"/>
+</svg>`;
+
+/* ═══════════════════════════════
+   DATA
+═══════════════════════════════ */
+const slides = [
+  {
+    svg: SVG_TOTORO,
+    bg: 'bg-totoro',
+    bubbleBorder: '#7ab87a',
+    charColor: '#3a6a3a',
+    btnBg: '#5a8a5a', btnColor: '#f0ece0',
+    tagBg: '#c8ddb0', tagColor: '#3a6a1a',
+    quote: "Once you've met someone, you never really forget them. It just takes a while for your memories to return.",
+    char: 'Zeniba',
+    movie: '· Spirited Away',
+    tag: 'Memory'
+  },
+  {
+    svg: SVG_NOFACE,
+    bg: 'bg-noface',
+    bubbleBorder: '#9090c8',
+    charColor: '#404080',
+    btnBg: '#6060a8', btnColor: '#e8e4f8',
+    tagBg: '#c0c0e0', tagColor: '#303070',
+    quote: "I swallowed a stone spirit. Now I am stone.",
+    char: 'No-Face',
+    movie: '· Spirited Away',
+    tag: 'Darkness'
+  },
+  {
+    svg: SVG_JIJI,
+    bg: 'bg-jiji',
+    bubbleBorder: '#c8905a',
+    charColor: '#784010',
+    btnBg: '#a86830', btnColor: '#fceee0',
+    tagBg: '#f0d0a0', tagColor: '#704010',
+    quote: "I think we ought to live happily ever after.",
+    char: 'Sophie',
+    movie: '· Howl\'s Moving Castle',
+    tag: 'Hope'
+  },
+  {
+    svg: SVG_SOOT,
+    bg: 'bg-soot',
+    bubbleBorder: '#9080c0',
+    charColor: '#504070',
+    btnBg: '#7060a8', btnColor: '#ede8f8',
+    tagBg: '#c8c0e0', tagColor: '#403060',
+    quote: "You cannot alter your fate. However, you can rise to meet it.",
+    char: 'Hii-sama',
+    movie: '· Princess Mononoke',
+    tag: 'Destiny'
+  },
+  {
+    svg: SVG_CALCIFER,
+    bg: 'bg-calcifer',
+    bubbleBorder: '#d09030',
+    charColor: '#904010',
+    btnBg: '#c07020', btnColor: '#fef4d8',
+    tagBg: '#f8dda0', tagColor: '#804010',
+    quote: "A heart's a heavy burden.",
+    char: 'Sophie Hatter',
+    movie: '· Howl\'s Moving Castle',
+    tag: 'Heart'
+  },
+  {
+    svg: SVG_KODAMA,
+    bg: 'bg-kodama',
+    bubbleBorder: '#70b888',
+    charColor: '#307050',
+    btnBg: '#508a68', btnColor: '#eef8f0',
+    tagBg: '#b8e0c8', tagColor: '#285840',
+    quote: "The earth speaks to all of us, and if we listen, we can understand.",
+    char: 'Forest Spirit',
+    movie: '· Princess Mononoke',
+    tag: 'Nature'
+  }
+];
+
+/* ═══════════════════════════════
+   STATE & RENDER
+═══════════════════════════════ */
+let idx = 0;
+
+function buildDots() {
+  const row = document.getElementById('dotsRow');
+  row.innerHTML = '';
+  slides.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot-pip' + (i === idx ? ' active' : '');
+    d.style.background = i === idx ? slides[i].btnBg : 'rgba(0,0,0,0.15)';
+    d.onclick = () => goTo(i);
+    d.style.cursor = 'pointer';
+    row.appendChild(d);
+  });
+}
+
+function render(s) {
+  // bg
+  document.body.className = s.bg;
+
+  // bubble border color
+  document.documentElement.style.setProperty('--bubble-border', s.bubbleBorder);
+
+  // quote bubble
+  const bubble = document.getElementById('bubble');
+  bubble.classList.remove('visible');
+  setTimeout(() => {
+    document.getElementById('bQuote').textContent = `"${s.quote}"`;
+    const bChar = document.getElementById('bChar');
+    bChar.textContent = s.char;
+    bChar.style.color = s.charColor;
+    document.getElementById('bMovie').textContent = s.movie;
+    const bTag = document.getElementById('bTag');
+    bTag.textContent = s.tag;
+    bTag.style.background = s.tagBg;
+    bTag.style.color = s.tagColor;
+    bubble.classList.add('visible');
+  }, 220);
+
+  // character SVG
+  const inner = document.getElementById('charInner');
+  inner.classList.remove('idle','squish');
+  inner.innerHTML = s.svg;
+  void inner.offsetWidth;
+  inner.style.animation = 'none';
+  void inner.offsetWidth;
+  inner.style.animation = '';
+  inner.classList.add('idle');
+
+  // button
+  const btn = document.getElementById('btnNext');
+  btn.style.background = s.btnBg;
+  btn.style.color = s.btnColor;
+
+  buildDots();
+}
+
+function squish() {
+  const inner = document.getElementById('charInner');
+  inner.classList.remove('squish','idle');
+  void inner.offsetWidth;
+  inner.classList.add('squish');
+  setTimeout(() => { inner.classList.remove('squish'); inner.classList.add('idle'); }, 530);
+}
+
+function spawnSoots() {
+  for(let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    s.className = 'soot-p';
+    const sz = 7 + Math.random()*9;
+    const x = 35 + Math.random()*30;
+    s.style.cssText = `width:${sz}px;height:${sz}px;left:${x}%;bottom:90px;`
+      + `--tx:${(Math.random()-0.5)*100}px;--ty:${-(30+Math.random()*80)}px;`
+      + `animation:sootFly 0.9s ease ${i*0.07}s both;`;
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1000 + i*70);
+  }
+}
+
+function goTo(i) {
+  idx = i;
+  squish();
+  spawnSoots();
+  setTimeout(() => render(slides[idx]), 0);
+}
+
+function next() {
+  idx = (idx + 1) % slides.length;
+  squish();
+  spawnSoots();
+  setTimeout(() => render(slides[idx]), 0);
+}
+
+// init
+window.addEventListener('load', () => {
+  setTimeout(() => render(slides[0]), 100);
+});
+</script>
+</body>
+</html>
